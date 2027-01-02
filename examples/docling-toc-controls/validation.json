@@ -1,0 +1,44 @@
+{
+  "schema": "DoclingDocument",
+  "version": "1.13.0",
+  "actual_cases": 5,
+  "native_roundtrip_pass": 5,
+  "resolver_tested": false,
+  "cases": [
+    {
+      "case": "stale-in-range",
+      "entries": 3,
+      "expected": "entries",
+      "native_sha256": "f9c50b10d32fab93f33e671ffec7beebb841b9217a4d6e3e0e9635e44b5ea036",
+      "oracle_sha256": "d0629138b1a1cf86186e698bf9478b6ee314e8bcefcf909eb416d1679fcf4ab5"
+    },
+    {
+      "case": "wrapped-title",
+      "entries": 2,
+      "expected": "entries",
+      "native_sha256": "4ee9a6b6d2c0218ffe8f199ff672500e61ad563d5e33b8812b619c9e240c3409",
+      "oracle_sha256": "98b5f802b83c43f391d1167c8af6122e0372b940c0814a17b27f3750f91898df"
+    },
+    {
+      "case": "two-columns",
+      "entries": 6,
+      "expected": "entries",
+      "native_sha256": "227f1ae6c08bb78b0caca04f4c17f7031312c51d2591a0ec228dfce10d65752a",
+      "oracle_sha256": "e7679054af6158295ecefa0415346b937e349c343e67cbc2f4e873c4a66ad5a8"
+    },
+    {
+      "case": "duplicate-heading",
+      "entries": 4,
+      "expected": "entries",
+      "native_sha256": "cbfe08282f9d832de31602692d37f8ffe5f011dcf1687b2a6e5d2b6c3d01c2d1",
+      "oracle_sha256": "bdc7ab03e51af923fcc19a3fc63e6fd5733eaab4fab7ba4b5602ed01d4e29d85"
+    },
+    {
+      "case": "menu-negative",
+      "entries": 0,
+      "expected": "refuse",
+      "native_sha256": "7bef5a8ce4fec28a9d13dedfbabe5a6539d6e69730443bf60b6e9cb3cb7884e8",
+      "oracle_sha256": "e0d9cca49d8ea2464ec76d03dd18eb701263b07f8c0487b296194dc357f486da"
+    }
+  ]
+}

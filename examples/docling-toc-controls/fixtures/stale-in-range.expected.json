@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "case": "stale-in-range",
+  "source": "original synthetic native DoclingDocument, not converted PDF",
+  "table_ref": "#/tables/0",
+  "page_numbering": {
+    "kind": "identity",
+    "note": "Printed logical decimal locators map 1:1 to physical pages by fixture construction; not a native PageItem page-label field."
+  },
+  "expected": "entries",
+  "notes": "Printed Methods locator still points inside document, but exact heading is on page 3. Entry correctness and target correctness are separate.",
+  "entries": [
+    {
+      "title": "Introduction",
+      "printed_page": "2",
+      "level": 1,
+      "target_ref": "#/texts/0",
+      "target_physical_page": 2,
+      "locator_disagrees": false,
+      "grid_rows": [
+        0
+      ],
+      "printed_column": 0
+    },
+    {
+      "title": "Methods",
+      "printed_page": "4",
+      "level": 1,
+      "target_ref": "#/texts/1",
+      "target_physical_page": 3,
+      "locator_disagrees": true,
+      "grid_rows": [
+        1
+      ],
+      "printed_column": 0
+    },
+    {
+      "title": "Results",
+      "printed_page": "4",
+      "level": 1,
+      "target_ref": "#/texts/2",
+      "target_physical_page": 4,
+      "locator_disagrees": false,
+      "grid_rows": [
+        2
+      ],
+      "printed_column": 0
+    }
+  ]
+}

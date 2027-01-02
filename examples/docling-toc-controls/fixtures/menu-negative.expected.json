@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "case": "menu-negative",
+  "source": "original synthetic native DoclingDocument, not converted PDF",
+  "table_ref": "#/tables/0",
+  "page_numbering": {
+    "kind": "identity",
+    "note": "Printed logical decimal locators map 1:1 to physical pages by fixture construction; not a native PageItem page-label field."
+  },
+  "expected": "refuse",
+  "notes": "Food/drink names with dot leaders and increasing integer prices are deliberately mislabelled document_index. No exact heading target; all prices are in range of the four physical pages, so an out-of-range locator is not a shortcut; refuse.",
+  "entries": []
+}

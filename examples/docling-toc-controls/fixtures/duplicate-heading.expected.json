@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "case": "duplicate-heading",
+  "source": "original synthetic native DoclingDocument, not converted PDF",
+  "table_ref": "#/tables/0",
+  "page_numbering": {
+    "kind": "identity",
+    "note": "Printed logical decimal locators map 1:1 to physical pages by fixture construction; not a native PageItem page-label field."
+  },
+  "expected": "entries",
+  "notes": "The two identical titles require page-aware target resolution. Level oracle comes from fictional document outline.",
+  "entries": [
+    {
+      "title": "Part A",
+      "printed_page": "2",
+      "level": 1,
+      "target_ref": "#/texts/0",
+      "target_physical_page": 2,
+      "locator_disagrees": false,
+      "grid_rows": [
+        0
+      ],
+      "printed_column": 0
+    },
+    {
+      "title": "Summary",
+      "printed_page": "3",
+      "level": 2,
+      "target_ref": "#/texts/1",
+      "target_physical_page": 3,
+      "locator_disagrees": false,
+      "grid_rows": [
+        1
+      ],
+      "printed_column": 0
+    },
+    {
+      "title": "Part B",
+      "printed_page": "4",
+      "level": 1,
+      "target_ref": "#/texts/2",
+      "target_physical_page": 4,
+      "locator_disagrees": false,
+      "grid_rows": [
+        2
+      ],
+      "printed_column": 0
+    },
+    {
+      "title": "Summary",
+      "printed_page": "5",
+      "level": 2,
+      "target_ref": "#/texts/3",
+      "target_physical_page": 5,
+      "locator_disagrees": false,
+      "grid_rows": [
+        3
+      ],
+      "printed_column": 0
+    }
+  ]
+}
