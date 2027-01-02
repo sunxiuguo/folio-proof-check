@@ -5,13 +5,14 @@ import hashlib
 import io
 import json
 import math
+import re
 from pathlib import Path
 import struct
 import zlib
 
 from PIL import Image, ImageCms
 from pypdf import PdfReader
-from pypdf.generic import ContentStream, DecodedStreamObject, IndirectObject, NameObject, StreamObject, NumberObject, FloatObject, BooleanObject
+from pypdf.generic import ContentStream, DecodedStreamObject, IndirectObject, NameObject, StreamObject, NumberObject, FloatObject, BooleanObject, DictionaryObject
 
 MAX_PDF = 50 * 1024 * 1024
 MAX_PNG = 16 * 1024 * 1024
@@ -179,14 +180,46 @@ def target_xobject(reader, page_no, name):
     contents = obj(page.get("/Contents"))
     require(isinstance(contents, StreamObject), "One explicit page content stream is required.")
     bounded = DecodedStreamObject()
-    bounded.set_data(raw_stream(contents, MAX_CONTENT))
+    content_bytes = raw_stream(contents, MAX_CONTENT)
+    bounded.set_data(content_bytes)
     operations = ContentStream(bounded, reader).operations
     require(len(operations) <= 64, "Page content exceeds the supported operation count.")
+    # ContentStream's dictionary parsing can collapse duplicate keys even when
+    # PdfReader is strict. Accept only the exact literal Span/MCID marker form.
+    # Compare the parsed MCIDs to this raw lexical list and reject any leftover
+    # dictionaries; comments/encoded keys inside markers are outside this scope.
+    marked = any(operator in (b"BDC", b"EMC") for _, operator in operations)
+    mcid_tokens = []
+    if marked:
+        pattern = rb"/Span[\x00\t\n\f\r ]*<<[\x00\t\n\f\r ]*/MCID[\x00\t\n\f\r ]+([0-9]{1,10})[\x00\t\n\f\r ]*>>[\x00\t\n\f\r ]*BDC"
+        mcid_tokens = [int(m.group(1)) for m in re.finditer(pattern, content_bytes)]
+        remainder = re.sub(pattern, b"", content_bytes)
+        require(b"<<" not in remainder and b">>" not in remainder
+                and len(mcid_tokens) == sum(op == b"BDC" for _, op in operations),
+                "Unsupported or malformed marked-content dictionary.")
     stack, draws, rectangles = [], set(), []
     identity = (1, 1, 0, 0)
     matrix = identity
+    active_span = None
+    seen_mcids = set()
     for operands, operator in operations:
-        if operator == b"q" and not operands:
+        if operator == b"BDC":
+            require(active_span is None and not stack and matrix == identity and len(operands) == 2
+                    and pdf_name(operands[0], "/Span") and type(operands[1]) is DictionaryObject
+                    and len(operands[1]) == 1 and NameObject("/MCID") in operands[1],
+                    "Only non-nested inline Span/MCID image markers are supported.")
+            mcid = operands[1].raw_get(NameObject("/MCID"))
+            require(isinstance(mcid, NumberObject) and 0 <= mcid <= 2147483647 and mcid not in seen_mcids
+                    and len(seen_mcids) < len(mcid_tokens) and mcid == mcid_tokens[len(seen_mcids)],
+                    "Malformed, duplicate or ambiguous marked-content ID.")
+            seen_mcids.add(mcid)
+            active_span = len(draws)
+        elif operator == b"EMC":
+            require(not operands and active_span is not None and not stack and matrix == identity
+                    and len(draws) == active_span + 1,
+                    "Expected one image within a balanced Span/MCID marker.")
+            active_span = None
+        elif operator == b"q" and not operands:
             stack.append(matrix)
         elif operator == b"Q" and not operands:
             require(stack, "Unbalanced graphics state.")
@@ -216,7 +249,8 @@ def target_xobject(reader, page_no, name):
             rectangles.append(rect)
         else:
             raise Unverified("Only standalone image drawing is supported; no inline images, forms, or other paint operations.")
-    require(not stack and key in draws, "Expected exactly one drawing of the specified image.")
+    require(not stack and active_span is None and key in draws,
+            "Expected exactly one drawing of the specified image, with balanced graphics state and markers.")
     image = obj(reference)
     require(pdf_name(image.get("/Subtype"), "/Image") and not any(k in image for k in
             ("/Mask", "/SMask", "/ImageMask", "/Matte", "/Alternates", "/OC", "/SMaskInData", "/OPI")),

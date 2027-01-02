@@ -167,6 +167,48 @@ class ImageAudit(unittest.TestCase):
         with self.assertRaisesRegex(Unverified,"Overlapping"):
             audit(self.pdf,self.png,1,"/Im0")
 
+    def test_tagged_typst_style_single_image_spans(self):
+        a=b"/Span << /MCID 0 >> BDC q 16 0 0 16 0 0 cm /Im0 Do Q EMC"
+        b=b"/Span << /MCID 1 >> BDC q 16 0 0 16 20 0 cm /Im1 Do Q EMC"
+        build_pdf(self.pdf,self.raw,self.srgb,second=self.linear42,raw_content=a+b" "+b)
+        self.assertEqual(audit(self.pdf,self.png,1,"/Im0")["status"],"REVIEW")
+        self.assertEqual(audit(self.pdf,self.png,1,"/Im1")["status"],"MATCH")
+        doc=pdfium.PdfDocument(str(self.pdf)); page=doc[0]; bitmap=page.render(scale=1)
+        try:
+            image=bitmap.to_pil().convert("RGB")
+            self.assertEqual(image.getpixel((0,8)),(128,128,128))
+            self.assertEqual(image.getpixel((20,8)),(188,188,188))
+        finally: bitmap.close();page.close();doc.close()
+
+    def test_unsupported_marked_content_fails_closed(self):
+        draw=b"q 16 0 0 16 0 0 cm /Im0 Do Q"
+        other=b"q 16 0 0 16 20 0 cm /Im1 Do Q"
+        start=b"/Span << /MCID 0 >> BDC "
+        for content in (
+            b"/OC << /MCID 0 >> BDC "+draw+b" EMC",
+            b"(/Span) << /MCID 0 >> BDC "+draw+b" EMC",
+            b"/Span /Property BDC "+draw+b" EMC",
+            b"/Span << /MCID 0 /ActualText (foo) >> BDC "+draw+b" EMC",
+            b"/Span << /MCID 0 /OC /Layer >> BDC "+draw+b" EMC",
+            b"/Span << /MCID 0 /MCID 1 >> BDC "+draw+b" EMC",
+            b"/Span << /MCID -1 >> BDC "+draw+b" EMC",
+            b"/Span << /MCID 0.0 >> BDC "+draw+b" EMC",
+            b"/Span << /MCID false >> BDC "+draw+b" EMC",
+            b"/Span << /MCID (0) >> BDC "+draw+b" EMC",
+            b"/Span << /MCID /Zero >> BDC "+draw+b" EMC",
+            b"/Span BMC "+draw+b" EMC",
+            start+draw, draw+b" EMC", start+draw+b" 1 EMC",
+            start+start+draw+b" EMC EMC", start+b"EMC "+draw,
+            start+draw+b" "+other+b" EMC",
+            start+draw+b" EMC "+start+other+b" EMC",
+            b"q "+start+draw+b" EMC Q",
+            start+b"q 16 0 0 16 0 0 cm /Im0 Do EMC Q",
+            start+draw+b" BT ET EMC",
+        ):
+            with self.subTest(content=content):
+                build_pdf(self.pdf,self.raw,self.srgb,second=self.linear42,raw_content=content)
+                with self.assertRaises(Unverified): audit(self.pdf,self.png,1,"/Im0")
+
     def test_bounded_stream_and_explicit_default(self):
         self.assertEqual(self.check(self.srgb,self.converted,decode=[0,1,0,1,0,1],intent="/RelativeColorimetric")["status"],"MATCH")
         data=DecodedStreamObject(); data.set_data(b"x" * 5000)

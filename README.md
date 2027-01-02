@@ -48,8 +48,14 @@ preserved image color meaning rather than merely copied sample values or ICC
 profile bytes. The original TOC workflow and its JSON/HTML reports are unchanged.
 For context, a [reported Typst PDF export issue](https://github.com/typst/typst/issues/9205)
 describes a source linear-RGB ICC image apparently being relabeled as sRGB. We
-reproduce that *class of discrepancy* with original synthetic PDFs, not the
-actual Typst exporter, user image, or press output.
+reproduce that discrepancy with our own original synthetic PNGs in the official
+Typst 0.15.1 Linux x86_64 exporter, not the reporter's image or press output.
+Two side-by-side 16×16 raw-RGB128 linear profiles differing only in ICC
+minor version 4.2/4.3 both normalize to sRGB188. Actual PDF 1.7 export retains
+the first profile but substitutes the second (raw samples unchanged); native
+PDFium renders 188 versus 128. Exact source-to-object audit is MATCH for the
+first, REVIEW (max channel delta60, 256/256 pixels) for the second. This is
+one controlled Linux witness, not verification across all exports or Windows.
 
 ```sh
 python folio.py source-image-audit proof.pdf --source original.png \
@@ -78,7 +84,12 @@ intent. The selected page must draw the named image exactly once, with only dist
 non-overlapping standalone image drawings, simple axis-aligned in-bounds
 placement, ordinary unrotated/uncropped coordinates, no other paint operations,
 forms, annotations, page transparency group, output intent, optional content
-or selected-image reuse/aliases. The selected image (not other independent
+or selected-image reuse/aliases. A narrowly recognized non-optional
+literal /Span << /MCID n >> BDC ... EMC marker may wrap exactly one image
+drawing, with unique nonnegative integer ID and balanced graphics state;
+nested markers, duplicate/malformed dictionaries, extra properties,
+property-resource names, other marked content and optional content remain
+unsupported. The selected image (not other independent
 images on the page) must also have no masks, transparency, external streams,
 non-default Decode, interpolation, alternates, unsupported ICC classes or
 intents, or lossy/unsupported compression. The source PNG may not have
@@ -104,8 +115,9 @@ output profile, or any certification. No extra packages are required.
 Run `PYTHONDONTWRITEBYTECODE=1 python test_image_audit.py` for synthetic native
 PDFium comparison controls: equivalent linear ICC and correctly converted sRGB
 images match, while identical raw samples relabeled as sRGB differ. The tests
-also select each image in an original two-image side-by-side page. No actual
-Typst output or user files were tested. The tests also exercise fail-closed
+also select each image in an original two-image side-by-side page and verify
+narrow marked-content handling. The separate real exporter witness above
+used self-generated PNGs, no user files. The tests also exercise fail-closed
 unsupported cases and the read-only CLI.
 
 ## License and packaging
