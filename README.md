@@ -36,9 +36,77 @@ For structured review, omit `--format html` to output JSON. Exit 0 means no disc
 
 ## Boundaries
 
-The proof is an original technical prototype, not a production-grade untrusted-PDF sandbox. It reads only regular, text-based, unencrypted PDFs up to 50 MiB and 300 physical pages. Explicit contents pages, one-row-per-title layout, simple contiguous or separated dot leaders/right-aligned locators, and ordinary unrotated/unshifted/uncropped page geometry are supported. Wrapped or multi-column TOCs, title aliases, repeated or overlapping text, missing numbering labels, image-only/OCR pages, unusual fonts/encodings and unsupported link destinations require review; false matches and misses remain possible. Page-level navigation checks do **not** validate exact intra-page targets or fit coordinates. No proof of printing, PDF/A, PDF/UA, regulatory compliance, arbitrary PDF security, or accessibility is implied. Native render strips are bounded (120 rows, 18 MiB encoded image source before base64, 12M pixels per page render); blank-stripe detection is only a conservative heuristic and does not recognize every occluded or invisible heading. There is no automated semantic image verification.
+The proof is an original technical prototype, not a production-grade untrusted-PDF sandbox. It reads only regular, text-based, unencrypted PDFs up to 50 MiB and 300 physical pages. Explicit contents pages, one-row-per-title layout, simple contiguous or separated dot leaders/right-aligned locators, and ordinary unrotated/unshifted/uncropped page geometry are supported. Wrapped or multi-column TOCs, title aliases, repeated or overlapping text, missing numbering labels, image-only/OCR pages, unusual fonts/encodings and unsupported link destinations require review; false matches and misses remain possible. Page-level navigation checks do **not** validate exact intra-page targets or fit coordinates. No proof of printing, PDF/A, PDF/UA, regulatory compliance, arbitrary PDF security, or accessibility is implied. Native render strips are bounded (120 rows, 18 MiB encoded image source before base64, 12M pixels per page render); blank-stripe detection is only a conservative heuristic and does not recognize every occluded or invisible heading. The ordinary contents-page reviewer does not verify image color semantics; a separate explicitly paired image check is available below.
 
 The generated report is static HTML with no remote assets, external links, or scripts; it uses a restrictive Content Security Policy. The local PDF engines and current trusted runtime still must be kept patched. Do not upload confidential client files or use this experimental implementation as a replacement for professional verification.
+
+## Optional source-image color semantics check (experimental)
+
+A separate read-only command compares a **specific source PNG** with a **specific
+standalone PDF image XObject**. It is useful when reviewing whether a PDF export
+preserved image color meaning rather than merely copied sample values or ICC
+profile bytes. The original TOC workflow and its JSON/HTML reports are unchanged.
+For context, a [reported Typst PDF export issue](https://github.com/typst/typst/issues/9205)
+describes a source linear-RGB ICC image apparently being relabeled as sRGB. We
+reproduce that *class of discrepancy* with original synthetic PDFs, not the
+actual Typst exporter, user image, or press output.
+
+```sh
+python folio.py source-image-audit proof.pdf --source original.png \
+  --page 1 --xobject /Im0
+```
+
+Select the physical page (1-based) and its exact slash-prefixed image resource
+name yourself using a trusted PDF inspection tool. There is no automatic image
+matching. Use only trusted, local, non-sensitive files; the report does not
+include raw image pixels, file paths, or profile text. It reports input/profile
+SHA-256, dimensions, maximum absolute 8-bit channel difference and number of
+pixels exceeding one channel value after separate relative-colorimetric LittleCMS
+transforms to a common sRGB space. `MATCH` (exit 0) means every compared pixel is
+within one 8-bit channel value of the other under this specific transform;
+`REVIEW` (exit 1) means a difference exceeds that numerical bound; `UNVERIFIED`
+(exit 2) means input or transform is outside supported scope. This tolerance is
+a digital sample comparison, not a perceptual Delta E threshold or print approval.
+Even equivalent normalized sRGB values do not establish physical color equality,
+gamut, spectral response, separations, or press-profile correctness.
+
+The intentionally narrow path accepts unencrypted PDF 1.7, RGB8 PNG with exactly
+one explicit valid ICC v2/v4 RGB profile and a standalone ICCBased RGB8 image
+of the same dimensions. Only unfiltered or simple lossless Flate streams without
+predictors are accepted, with default or explicit relative-colorimetric image
+intent. The selected page must draw the named image exactly once, with only distinct,
+non-overlapping standalone image drawings, simple axis-aligned in-bounds
+placement, ordinary unrotated/uncropped coordinates, no other paint operations,
+forms, annotations, page transparency group, output intent, optional content
+or selected-image reuse/aliases. The selected image (not other independent
+images on the page) must also have no masks, transparency, external streams,
+non-default Decode, interpolation, alternates, unsupported ICC classes or
+intents, or lossy/unsupported compression. The source PNG may not have
+conflicting color declarations, cICP, HDR metadata (mDCv/cLLi), duplicate header,
+malformed chunk names or unknown critical chunks.
+This excludes many normal document
+pages and authoring exports. The checker is not a general PDF sandbox: use
+trusted input, patched pinned libraries, and limits of 50 MiB PDF, 16 MiB PNG,
+120 pages, 2,000 image resources, 1M pixels, 1 MiB ICC profile, 64 KiB page
+content, and bounded decoded stream sizes. Unknown or invalid cases must be
+reviewed using appropriate native tools rather than declared a match. Malformed PDF
+operand and dictionary token types are rejected rather than coerced. The checker
+is not a comprehensive PDF validator or a process-level resource sandbox.
+
+[Ghostscript](https://ghostscript.readthedocs.io/en/latest/VectorDevices.html)
+provides broader color-managed rendering/conversion, [veraPDF](https://docs.verapdf.org/cli/validation/)
+validates PDF/A and PDF/UA, and [callas pdfToolbox](https://help.callassoftware.com/m/pdftoolbox/l/1607699-compare-documents)
+provides professional PDF comparison including color differences. Those are useful
+for their respective workflows. This command is a narrow, offline source-to-object
+sample check, not a substitute for page rendering, proofing using the actual
+output profile, or any certification. No extra packages are required.
+
+Run `PYTHONDONTWRITEBYTECODE=1 python test_image_audit.py` for synthetic native
+PDFium comparison controls: equivalent linear ICC and correctly converted sRGB
+images match, while identical raw samples relabeled as sRGB differ. The tests
+also select each image in an original two-image side-by-side page. No actual
+Typst output or user files were tested. The tests also exercise fail-closed
+unsupported cases and the read-only CLI.
 
 ## License and packaging
 

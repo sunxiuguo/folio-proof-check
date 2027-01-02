@@ -479,7 +479,11 @@ def html_report(report):
     return "".join(out)
 
 def main(argv=None):
-    p=argparse.ArgumentParser(description=__doc__)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "source-image-audit":
+        from folio_image import main as image_main
+        return image_main(argv[1:])
+    p=argparse.ArgumentParser(description=__doc__, epilog="Optional image check: %(prog)s source-image-audit --help")
     p.add_argument("pdf");p.add_argument("--contents",required=True,help="comma-separated physical page numbers, e.g. 2,3")
     p.add_argument("--numbering",choices=["labels","physical","body"],required=True)
     p.add_argument("--first-body-page",type=int)
